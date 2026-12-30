@@ -62,18 +62,20 @@ h1{font-size:15px;margin:0;font-weight:700;flex:1}
 .acts button{background:var(--card);border-radius:18px;min-height:88px;display:grid;place-items:center;align-content:center;gap:4px;color:var(--c);border:2px solid transparent}
 .acts button:active{border-color:var(--c)}
 .acts svg{width:34px;height:34px}
-.acts #b-fuss{grid-column:1/-1;min-height:60px;display:flex;justify-content:center;align-items:center;gap:8px}
 .acts b{color:var(--ink);font-size:16px}
+.acts #b-milk{grid-column:1/-1;min-height:120px;display:flex;justify-content:center;align-items:center;gap:12px}
+#b-milk svg{width:52px;height:52px}
+#b-milk b{font-size:26px}
 </style>
 <main class="w">
 <section class="acts" aria-label="記録する">
-<button type="button" id="b-breast" class="t-breast"><svg><use href="#i-breast"/></svg><b>母乳</b></button>
 <button type="button" id="b-milk" class="t-milk"><svg><use href="#i-milk"/></svg><b>ミルク</b></button>
+<button type="button" id="b-breast" class="t-breast"><svg><use href="#i-breast"/></svg><b>母乳</b></button>
 <button type="button" id="b-sleep" class="t-sleep"><svg><use href="#i-sleep"/></svg><b>ねんね</b></button>
+<button type="button" id="b-fuss" class="t-fuss"><svg><use href="#i-fuss"/></svg><b>グズり</b></button>
 <button type="button" id="b-pee" class="t-pee"><svg><use href="#i-pee"/></svg><b>おしっこ</b></button>
 <button type="button" id="b-poo" class="t-poo"><svg><use href="#i-poo"/></svg><b>うんち</b></button>
 <button type="button" id="b-more" class="t-more"><svg><use href="#i-more"/></svg><b>その他</b></button>
-<button type="button" id="b-fuss" class="t-fuss"><svg><use href="#i-fuss"/></svg><b>グズり</b></button>
 </section>
 
 <style>
