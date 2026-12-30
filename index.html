@@ -133,6 +133,9 @@ dialog label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px}
 .step button{width:68px;height:56px;border-radius:16px;background:var(--card);font-weight:700;font-size:18px}
 .step output{font-size:44px;font-weight:700;line-height:1;width:3.6em;text-align:center}
 .step small{font-size:18px}
+.tsel{display:flex;gap:8px}
+.tsel select{flex:1;min-height:48px;font:inherit;font-size:16px;padding:8px 10px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.tsel select:first-child{flex:1.5}
 dialog input,dialog textarea{width:100%;min-height:48px;font-size:16px;padding:10px 12px;border-radius:12px;border:1.500px solid var(--line);background:var(--bg)}
 .menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .menu button{background:var(--card);border-radius:18px;min-height:88px;display:grid;place-items:center;align-content:center;gap:4px;color:var(--c)}
@@ -262,6 +265,16 @@ function open(t,e){
     f={t,off:0,abs:null,end:0,memo:'',min:0,ml:lm?lm.ml:80,side:lb?(lb.side==='L'?'R':'L'):'L',v:t==='temp'?(lt?lt.v:36.800):t==='weight'&&lw?lw.v:''}}
   draw();if(!$('sheet').open)$('sheet').showModal();
 }
+function tsel(id,ms,opt){
+  const d=new Date(ms||Math.floor(Date.now()/3e5)*3e5),td=today(),dk=ms?dkey(ms):'',mm=d.getMinutes(),mins=[];
+  let ds=opt?`<option value=""${ms?'':' selected'}>ねんね中</option>`:'';
+  for(let i=0,k=td;i<8;i++,k=shift(k,-1))ds+=`<option value="${k}"${k===dk?' selected':''}>${i?wlabel(k):'今日'}</option>`;
+  if(dk&&(dk<shift(td,-7)||dk>td))ds+=`<option value="${dk}" selected>${wlabel(dk)}</option>`;
+  let hs='';for(let i=0;i<24;i++)hs+=`<option value="${i}"${i===d.getHours()?' selected':''}>${i}時</option>`;
+  for(let i=0;i<60;i+=5)mins.push(i);if(mm%5)mins.push(mm);mins.sort((a,b)=>a-b);
+  return `<div class="tsel" data-t="${id}"><select id="${id}-d" aria-label="日付">${ds}</select><select id="${id}-h" aria-label="時">${hs}</select><select id="${id}-m" aria-label="分">${mins.map(i=>`<option value="${i}"${i===mm?' selected':''}>${pad(i)}分</option>`).join('')}</select></div>`;
+}
+const rd=id=>{const k=$(id+'-d').value;return k?dstart(k)+(+$(id+'-h').value*60+ +$(id+'-m').value)*6e4:0};
 function draw(){
   const t=f.t;let h;
   if(t==='more')h='<h2>その他の記録</h2><div class="menu">'+['temp','weight','note'].map(x=>`<button type="button" data-go="${x}" class="t-${x}">${ico(x)}<b>${T[x]}</b></button>`).join('')+'</div><div class="row"><button type="button" data-a="close">閉じる</button></div>';
@@ -272,10 +285,10 @@ function draw(){
     if(t==='temp')h+=`<div class="step"><button type="button" data-a="tv" data-v="-0.1">−0.1</button><output>${(+f.v).toFixed(1)}<small>℃</small></output><button type="button" data-a="tv" data-v="0.1">＋0.1</button></div>`;
     if(t==='weight')h+=`<label for="f-v">体重(g)</label><input id="f-v" type="number" inputmode="numeric" min="0" max="30000" placeholder="例 4500" value="${esc(f.v||'')}">`;
     if(t==='note')h+=`<label for="f-memo">メモ</label><textarea id="f-memo" rows="3" maxlength="200">${esc(f.memo)}</textarea>`;
-    h+=`<label for="f-at">${t==='sleep'?'寝た時刻':'時刻'}</label>`;
+    h+=`<label for="f-at-h">${t==='sleep'?'寝た時刻':'時刻'}</label>`;
     if(!f.edit)h+='<div class="chips" style="margin-bottom:8px">'+[[0,'今'],[5,'5分前'],[10,'10分前'],[15,'15分前'],[30,'30分前']].map(([m,l])=>chip('off',m,l,f.abs==null&&f.off===m)).join('')+'</div>';
-    h+=`<input id="f-at" type="datetime-local" value="${loc(f.abs??Date.now()-f.off*6e4)}">`;
-    if(t==='sleep')h+=`<label for="f-end">起きた時刻(空欄ならねんね中)</label><input id="f-end" type="datetime-local" value="${f.end?loc(f.end):''}">`;
+    h+=tsel('f-at',f.edit?f.abs:Math.floor((f.abs??Date.now()-f.off*6e4)/3e5)*3e5);
+    if(t==='sleep')h+='<label for="f-end-h">起きた時刻</label>'+tsel('f-end',f.end,1);
     if(t!=='note')h+=`<label for="f-memo">メモ(任意)</label><input id="f-memo" maxlength="200" value="${esc(f.memo)}">`;
     h+=`<p id="f-err"></p><div class="row">${f.edit?'<button type="button" class="del" data-a="del">削除</button>':''}<button type="button" data-a="close">やめる</button><button type="button" class="ok" data-a="save">${f.edit?'保存する':'記録する'}</button></div>`;
   }
@@ -316,8 +329,9 @@ $('sheet').addEventListener('click',ev=>{
 });
 $('sheet').addEventListener('input',ev=>{
   const i=ev.target,ms=()=>i.value?new Date(i.value).getTime():0;
-  if(i.id==='f-at'){f.abs=ms()||(f.edit?0:null);if(!f.edit)for(const c of $('body').querySelectorAll('[data-a=off]'))c.setAttribute('aria-pressed',f.abs==null&&+c.dataset.v===f.off)}
-  if(i.id==='f-end')f.end=ms();
+  const ts=i.closest('.tsel');
+  if(ts&&ts.dataset.t==='f-at'){f.abs=rd('f-at');for(const c of $('body').querySelectorAll('[data-a=off]'))c.setAttribute('aria-pressed',false)}
+  if(ts&&ts.dataset.t==='f-end')f.end=rd('f-end');
   if(i.id==='f-memo')f.memo=i.value;
   if(i.id==='f-v')f.v=i.value;
 });
