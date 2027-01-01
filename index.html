@@ -146,6 +146,8 @@ dialog label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{min-height:44px;min-width:56px;padding:0 14px;border-radius:22px;background:var(--card);font-weight:700}
 .chips button[aria-pressed=true]{background:var(--acc);color:var(--bg)}
+.ago{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:8px}
+.ago button{padding:0;min-width:0}
 .step{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:12px}
 .step button{width:68px;height:56px;border-radius:16px;background:var(--card);font-weight:700;font-size:18px}
 .step output{font-size:44px;font-weight:700;line-height:1;width:3.6em;text-align:center}
@@ -322,6 +324,7 @@ function toggleSleep(){
   else{const k=dkey(now),id=newId();write(k,id,blank('sleep',now));back(k);toast('ねんねを記録しました('+hm(now)+')',()=>write(k,id,{x:1}))}
 }
 
+const AGO=[[0,'今'],[5,'5分前'],[10,'10分前'],[15,'15分前'],[30,'30分前'],[60,'1時間前'],[120,'2時間前'],[180,'3時間前']];
 let f=null;
 const chip=(a,v,l,on)=>`<button type="button" data-a="${a}" data-v="${v}" aria-pressed="${on}">${l}</button>`;
 function open(t,e){
@@ -352,7 +355,7 @@ function draw(){
     if(t==='weight')h+=`<label for="f-v">体重(g)</label><input id="f-v" type="number" inputmode="numeric" min="0" max="30000" placeholder="例 4500" value="${esc(f.v||'')}">`;
     if(t==='note')h+=`<label for="f-memo">メモ</label><textarea id="f-memo" rows="3" maxlength="200">${esc(f.memo)}</textarea>`;
     h+=`<label for="f-at-h">${t==='sleep'?'寝た時刻':'時刻'}</label>`;
-    if(!f.edit)h+='<div class="chips" style="margin-bottom:8px">'+[[0,'今'],[5,'5分前'],[10,'10分前'],[15,'15分前'],[30,'30分前']].map(([m,l])=>chip('off',m,l,f.abs==null&&f.off===m)).join('')+'</div>';
+    if(!f.edit)h+='<div class="chips ago">'+AGO.map(([m,l])=>chip('off',m,l,f.abs==null&&f.off===m)).join('')+'</div>';
     h+=tsel('f-at',f.edit?f.abs:Math.floor((f.abs??Date.now()-f.off*6e4)/3e5)*3e5);
     if(t==='sleep')h+='<label for="f-end-h">起きた時刻</label>'+tsel('f-end',f.end,1);
     if(t!=='note')h+=`<label for="f-memo">メモ(任意)</label><input id="f-memo" maxlength="200" value="${esc(f.memo)}">`;
