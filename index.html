@@ -147,7 +147,9 @@ dialog label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px}
 .chips button{min-height:44px;min-width:56px;padding:0 14px;border-radius:22px;background:var(--card);font-weight:700}
 .chips button[aria-pressed=true]{background:var(--acc);color:var(--bg)}
 .ago{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:8px}
-.ago button{padding:0;min-width:0}
+.ago button{padding:0;min-width:0;min-height:64px;border-radius:16px;line-height:1.3}
+.ago small{display:block;font-size:13px;font-weight:500;color:var(--mut);font-variant-numeric:tabular-nums}
+#body .fine{width:100%;min-height:44px;margin-top:8px;color:var(--mut);font-size:15px;text-decoration:underline;text-underline-offset:4px}
 .step{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:12px}
 .step button{width:68px;height:56px;border-radius:16px;background:var(--card);font-weight:700;font-size:18px}
 .step output{font-size:44px;font-weight:700;line-height:1;width:3.6em;text-align:center}
@@ -354,12 +356,15 @@ function draw(){
     if(t==='temp')h+=`<div class="step"><button type="button" data-a="tv" data-v="-0.1">−0.1</button><output>${(+f.v).toFixed(1)}<small>℃</small></output><button type="button" data-a="tv" data-v="0.1">＋0.1</button></div>`;
     if(t==='weight')h+=`<label for="f-v">体重(g)</label><input id="f-v" type="number" inputmode="numeric" min="0" max="30000" placeholder="例 4500" value="${esc(f.v||'')}">`;
     if(t==='note')h+=`<label for="f-memo">メモ</label><textarea id="f-memo" rows="3" maxlength="200">${esc(f.memo)}</textarea>`;
-    h+=`<label for="f-at-h">${t==='sleep'?'寝た時刻':'時刻'}</label>`;
-    if(!f.edit)h+='<div class="chips ago">'+AGO.map(([m,l])=>chip('off',m,l,f.abs==null&&f.off===m)).join('')+'</div>';
-    h+=tsel('f-at',f.edit?f.abs:Math.floor((f.abs??Date.now()-f.off*6e4)/3e5)*3e5);
-    if(t==='sleep')h+='<label for="f-end-h">起きた時刻</label>'+tsel('f-end',f.end,1);
-    if(t!=='note')h+=`<label for="f-memo">メモ(任意)</label><input id="f-memo" maxlength="200" value="${esc(f.memo)}">`;
-    h+=`<p id="f-err"></p><div class="row">${f.edit?'<button type="button" class="del" data-a="del">削除</button>':''}<button type="button" data-a="close">やめる</button><button type="button" class="ok" data-a="save">${f.edit?'保存する':'記録する'}</button></div>`;
+    const quick=!f.edit&&!f.more;
+    if(!f.edit)h+='<label>いつ?(押すとすぐ記録します)</label><div class="chips ago">'+AGO.map(([m,l])=>`<button type="button" data-a="off" data-v="${m}">${l}<small>${hm(Date.now()-m*6e4)}</small></button>`).join('')+'</div>';
+    if(quick)h+=`<button type="button" class="fine" data-a="more">時刻を細かく選ぶ${t==='note'?'':'・メモを付ける'}</button>`;
+    else{
+      h+=`<label for="f-at-h">${t==='sleep'?'寝た時刻':'時刻'}</label>`+tsel('f-at',f.edit?f.abs:Math.floor((f.abs??Date.now())/3e5)*3e5);
+      if(t==='sleep')h+='<label for="f-end-h">起きた時刻</label>'+tsel('f-end',f.end,1);
+      if(t!=='note')h+=`<label for="f-memo">メモ(任意)</label><input id="f-memo" maxlength="200" value="${esc(f.memo)}">`;
+    }
+    h+=`<p id="f-err"></p><div class="row">${f.edit?'<button type="button" class="del" data-a="del">削除</button>':''}<button type="button" data-a="close">やめる</button>${quick?'':`<button type="button" class="ok" data-a="save">${f.edit?'保存する':'この時刻で記録する'}</button>`}</div>`;
   }
   $('body').innerHTML=h;
 }
@@ -396,13 +401,14 @@ $('sheet').addEventListener('click',ev=>{
   if(a==='by')f.by=v;
   if(a==='min')f.min=+v;
   if(a==='tv')f.v=Math.round((+f.v+ +v)*10)/10;
-  if(a==='off'){f.off=+v;f.abs=null}
+  if(a==='off'){f.off=+v;f.abs=null;return save()}
+  if(a==='more'){f.more=1;f.abs=Math.floor(Date.now()/3e5)*3e5}
   draw();
 });
 $('sheet').addEventListener('input',ev=>{
   const i=ev.target,ms=()=>i.value?new Date(i.value).getTime():0;
   const ts=i.closest('.tsel');
-  if(ts&&ts.dataset.t==='f-at'){f.abs=rd('f-at');for(const c of $('body').querySelectorAll('[data-a=off]'))c.setAttribute('aria-pressed',false)}
+  if(ts&&ts.dataset.t==='f-at'){f.abs=rd('f-at')}
   if(ts&&ts.dataset.t==='f-end')f.end=rd('f-end');
   if(i.id==='f-memo')f.memo=i.value;
   if(i.id==='f-v')f.v=i.value;
@@ -422,7 +428,7 @@ $('prev').onclick=()=>go(shift(view,-1));
 $('next').onclick=()=>go(shift(view,1));
 $('tod').onclick=()=>go(today());
 $('list').onclick=ev=>{if(RO)return;const b=ev.target.closest('button');if(!b)return;const e=ents(view).find(x=>x.id===b.dataset.id);if(e)open(e.t,e)};
-setInterval(()=>{if(follow&&view!==today())view=today();render()},30000);
+setInterval(()=>{if(follow&&view!==today())view=today();render();for(const b of $('body').querySelectorAll('[data-a=off]'))b.querySelector('small').textContent=hm(Date.now()-b.dataset.v*6e4)},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(follow)view=today();render();refresh()}});
 render();
 
