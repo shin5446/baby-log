@@ -116,20 +116,31 @@ h3{font-size:17px;margin:28px 0 8px}
 #week i{height:14px;border-radius:7px;background:var(--card);overflow:hidden}
 #week u{display:block;height:100%;background:var(--acc);border-radius:7px}
 #week em{font-style:normal;font-size:14px;color:var(--mut);white-space:nowrap}
-#trend h4{font-size:15px;margin:18px 0 4px}
-#trend p{margin:0 0 6px}
-#trend .n{font-size:14px;color:var(--mut)}
-#trend .say{background:var(--card);border-radius:14px;padding:12px 14px}
-#trend .b{display:grid;grid-template-columns:7.2em minmax(0,1fr) 3em;gap:8px;align-items:center;min-height:28px;font-size:14px}
-#trend i{height:12px;border-radius:6px;background:var(--card);overflow:hidden}
-#trend u{display:block;height:100%;background:var(--c);border-radius:6px}
-#trend em{font-style:normal;color:var(--mut);text-align:end}
+#grow{margin-top:24px;border-radius:14px;background:var(--card)}
+#grow summary{min-height:52px;padding:14px;font-weight:700;cursor:pointer}
+#growb{padding:0 14px 14px}
+#growb h4{font-size:15px;margin:16px 0 4px}
+#growb p{margin:0 0 6px}
+#growb .n{font-size:14px;color:var(--mut)}
+#growb .g{font-size:30px;font-weight:700;line-height:1.2}
+#growb .g small{font-size:16px}
+#growb .m{height:14px;border-radius:7px;background:var(--bg);overflow:hidden;margin:8px 0}
+#growb .m u{display:block;height:100%;background:light-dark(#d9701c,#ffa45c);border-radius:7px}
+#growb svg{display:block;width:100%;height:auto;stroke:none}
+#growb svg text{font-size:12px;fill:var(--mut)}
+#growb svg .v{fill:var(--ink);font-weight:700;stroke:var(--card);stroke-width:5;paint-order:stroke}
+#growb svg line{stroke-width:1}
+#growb ul{list-style:none;margin:8px 0 0;padding:0}
+#growb li{display:grid;grid-template-columns:5.2em 4.6em minmax(0,1fr);gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+#growb li span{color:var(--mut)}
+#growb button{width:100%;min-height:48px;margin-top:12px;border-radius:14px;background:var(--bg);font-weight:700}
+.ro #growb button{display:none}
 #share label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
 #share input{width:100%;min-height:44px;font-size:16px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
 footer{margin:24px 0 96px;font-size:13px;color:var(--mut);text-align:center}
 </style>
 <section><h3>7日間の授乳回数</h3><div id="week"></div></section>
-<section><h3>グズりの傾向(28日間)</h3><div id="trend" class="t-fuss"></div></section>
+<details id="grow" class="t-weight"><summary>ミルクの目安と体重の増え方</summary><div id="growb"></div></details>
 <section id="share"><h3>共有用のURL</h3>
 <label for="u-rec">記録できるURL(自分と家族用)</label><input id="u-rec" readonly>
 <label for="u-view">見るだけのURL</label><input id="u-view" readonly>
@@ -158,6 +169,7 @@ dialog label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px}
 .tsel{display:flex;gap:8px}
 .tsel select{flex:1;min-height:48px;font:inherit;font-size:16px;padding:8px 10px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
 .tsel select:first-child{flex:1.5}
+.tsel input{flex:2}
 dialog input,dialog textarea{width:100%;min-height:48px;font-size:16px;padding:10px 12px;border-radius:12px;border:1.500px solid var(--line);background:var(--bg)}
 .menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .menu button{background:var(--card);border-radius:18px;min-height:88px;display:grid;place-items:center;align-content:center;gap:4px;color:var(--c)}
@@ -243,20 +255,10 @@ async function refresh(manual){
     const rows=await run('load',dstart(since),dstart(shift(td,1)));
     if(g===gen&&!pending.length){fill(rows,keys);synced=true;lastSync=Date.now();ok=true;break}
   }}catch(x){synced=false}
-  busy=false;render();if(ok)history28();
+  busy=false;render();
   if(manual&&!ok)toast('更新できませんでした。通信を確認してください');
 }
-let hist=0;
-async function history28(){
-  if(hist)return;hist=1;
-  try{for(let i=0;i<3;i++){
-    await chain;const g=gen,keys=[],to=since;for(let k=shift(today(),-27);k<to;k=shift(k,1))keys.push(k);
-    const rows=await run('load',dstart(keys[0]),dstart(to));
-    if(g===gen&&!pending.length){fill(rows,keys);for(const k of keys)fetched[k]=1;hist=2;return render()}
-  }}catch(x){}
-  hist=0;
-}
-function ensure(k){if(k>=since||fetched[k])return;fetched[k]=1;run('load',dstart(k),dstart(shift(k,1))).then(rows=>{fill(rows,[k]);render()},()=>{fetched[k]=0})}
+function ensure(k){if(k>=since||fetched[k])return;fetched[k]=1;chain.then(()=>run('load',dstart(k),dstart(shift(k,1)))).then(rows=>{fill(rows,[k]);render()},()=>{fetched[k]=0})}
 
 function status(){if(!AID){$('stat').textContent='URLが正しくありません。共有されたURLから開き直してください';$('last').textContent='共有されたURLから開いてください';return}$('upd').textContent=lastSync?'最終更新'+hm(lastSync):'';$('reload').disabled=busy;$('reload').textContent=busy?'更新中…':'更新';$('stat').textContent=RO?(synced?'閲覧用のページです。1分ごとに最新の記録に更新されます':'読み込み中…'):failed?'保存できなかった記録があります':pending.length?'保存中…':synced?'保存済み':'読み込み中…'}
 
@@ -281,40 +283,46 @@ function week(){
   const mx=Math.max(1,...rows.map(r=>r.fd));
   $('week').innerHTML=rows.map(r=>`<div><span>${wlabel(r.k)}</span><i><u style="width:${r.fd/mx*100}%"></u></i><em>${r.fd}回${r.ml?'・'+r.ml+'ml':''}</em></div>`).join('');
 }
-const H=36e5,CAP=6*H,NEED=10,NDAY=5;
-const SINCE=[['1時間未満',0,H],['1〜2時間',H,2*H],['2〜3時間',2*H,3*H],['3時間以上',3*H,CAP]];
-const WAKE=[['30分未満',0,H/2],['30分〜1時間',H/2,H],['1〜2時間',H,2*H],['2時間以上',2*H,CAP]];
-// spans=[起点,次の起点]。各区分のグズり回数nと、その区分で過ごした時間xを数える(時間が長いだけの区分を「多い」と言わないため)
-function tally(bins,spans,fs){
-  const o=bins.map(([l,a,b])=>({l,n:0,x:spans.reduce((s,[p,q])=>s+Math.max(0,Math.min(q-p,b)-a),0)}));
-  for(const e of fs){const sp=spans.findLast(([p,q])=>p<e.at&&e.at<=q);if(!sp)continue;const i=bins.findIndex(([,a,b])=>e.at-sp[0]>=a&&e.at-sp[0]<b);if(i>=0)o[i].n++}
-  return o;
+// ミルクの目安: 体重1kgあたり1日約165ml、上限960ml(米国小児科学会の目安 2.5oz/ポンド・32oz)。離乳食が始まるころまで
+const PERKG=165,MAXML=960,GDAY=180;
+let old=0;
+async function loadOld(){
+  if(old)return;old=1;
+  try{for(let i=0;i<3;i++){
+    await chain;const g=gen,keys=[],to=shift(today(),-8);for(let k=shift(today(),-GDAY);k<to;k=shift(k,1))keys.push(k);
+    const rows=await run('load',dstart(keys[0]),dstart(to));
+    if(g===gen&&!pending.length){fill(rows,keys);for(const k of keys)fetched[k]=1;old=2;return render()}
+  }}catch(x){}
+  old=-1;grow();
 }
-function hint(o){
-  const n=o.reduce((s,b)=>s+b.n,0),x=o.reduce((s,b)=>s+b.x,0);if(n<NEED||!x)return null;
-  const c=o.filter(b=>b.n>=4&&b.x&&b.n/n>=1.5*b.x/x).sort((p,q)=>q.n/q.x-p.n/p.x)[0];return c&&{l:c.l,n:c.n,all:n};
+const kg=g=>(g/1000).toFixed(2)+'kg',sgn=n=>(n>0?'+':n<0?'−':'±')+Math.abs(n);
+function chart(w){
+  const a=w[0].at,b=w.at(-1).at,vs=w.map(e=>e.v),lo=Math.floor((Math.min(...vs)-100)/500)*500,hi=Math.ceil((Math.max(...vs)+100)/500)*500,st=hi-lo>3000?1000:500;
+  const X=t=>44+(t-a)/(b-a)*252,Y=v=>142-(v-lo)/(hi-lo)*116,md=t=>(new Date(t).getMonth()+1)+'/'+new Date(t).getDate();let g='';
+  for(let v=lo;v<=hi;v+=st)g+=`<line x1="44" x2="308" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="38" y="${Y(v)+4}" text-anchor="end">${(v/1000).toFixed(1)}</text>`;
+  g+=`<polyline points="${w.map(e=>X(e.at)+','+Y(e.v)).join(' ')}" fill="none" stroke="var(--c)" stroke-width="2"/>`+w.map(e=>`<circle cx="${X(e.at)}" cy="${Y(e.v)}" r="4.5" fill="var(--c)" stroke="var(--card)" stroke-width="2"><title>${md(e.at)} ${kg(e.v)}</title></circle>`).join('');
+  return `<svg viewBox="0 0 320 168" role="img" aria-label="体重の増え方。${md(a)} ${kg(vs[0])}から${md(b)} ${kg(vs.at(-1))}">${g}<text x="44" y="162">${md(a)}</text><text x="308" y="162" text-anchor="end">${md(b)}</text><text class="v" x="308" y="${Y(vs.at(-1))-10}" text-anchor="end">${kg(vs.at(-1))}</text></svg>`;
 }
-const bars=(o,t)=>{const mx=Math.max(1,...o.map(b=>b.n));return `<h4>${t}</h4>`+o.map(b=>`<div class="b"><span>${b.l}</span><i><u style="width:${b.n/mx*100}%"></u></i><em>${b.n}回</em></div>`).join('')};
-function trend(){
-  const all=[];for(let i=0,k=today();i<28;i++,k=shift(k,-1))all.push(...ents(k));
-  all.sort((p,q)=>p.at-q.at);
-  const fs=all.filter(e=>e.t==='fuss'),nd=new Set(fs.map(e=>e.k)).size;let h;
-  if(!fs.length)h=`<p class="n">${hist<2?'読み込み中…':'グズったときに「グズり」を記録すると、時間帯や授乳からの時間との関係がここに出ます'}</p>`;
+function grow(){
+  if(!$('grow').open)return;
+  if(old<2){$('growb').innerHTML=`<p class="n">${old<0?'読み込めませんでした。一度閉じて開き直してください':'読み込み中…'}</p>`;return}
+  const w=[];for(let i=0,k=today();i<=GDAY;i++,k=shift(k,-1))for(const e of ents(k))if(e.t==='weight'&&e.v)w.push({at:e.at,v:e.v<30?e.v*1000:e.v});
+  w.sort((p,q)=>p.at-q.at);let h='';
+  const add='<button type="button" data-w>体重を記録する</button>';
+  if(!w.length)h='<p>体重を1回記録すると、1日のミルクの目安が出ます。2回以上で増え方のグラフも出ます。</p>'+add;
   else{
-    const now=Date.now(),from=dstart(fs[0].k),rec=all.filter(e=>e.at<=now);
-    const gaps=ts=>{const a=rec.filter(e=>ts.includes(e.t)).map(e=>e.at);return a.map((p,i)=>[p,a[i+1]??now]).filter(([,q])=>q>from)};
-    const sl=rec.filter(e=>e.t==='sleep'),wk=sl.filter(e=>e.end).map(e=>[e.end,sl.find(z=>z.at>=e.end)?.at??now]).filter(([,q])=>q>from);
-    const hr=[...Array(8)].map((_,i)=>({l:i*3+'〜'+(i*3+3)+'時',n:fs.filter(e=>Math.floor(new Date(e.at).getHours()/3)===i).length,x:1}));
-    const D=[[hr,'時間帯',''],[tally(SINCE,gaps(['milk','breast']),fs),'授乳からの時間','授乳から'],[tally(WAKE,wk,fs),'起きてからの時間','起きてから'],[tally(SINCE,gaps(['pee','poo']),fs),'おしっこ・うんちの記録からの時間','おしっこ・うんちの記録から']];
-    const enough=fs.length>=NEED&&nd>=NDAY,hs=enough?D.map(([o,,p])=>{const c=hint(o);return c&&`${p}${c.l}に多めかもしれません(${c.all}回中${c.n}回)`}).filter(Boolean):[];
-    h=`<p class="say">${enough?(hs.length?hs.join('<br>'):'今のところ、はっきりした傾向は見えません'):`まだ傾向は言えません。${NEED}回・${NDAY}日分たまると目安を出します(今は${fs.length}回・${nd}日分)`}</p>`;
-    h+=D.filter(([o])=>o.some(b=>b.n)).map(([o,t])=>bars(o,t)).join('');
-    const by=BY.map(l=>({l,n:fs.filter(e=>e.by===l).length})).filter(b=>b.n).sort((p,q)=>q.n-p.n);if(by.length)h+=bars(by,'落ち着いたこと');
-    h+='<p class="n" style="margin-top:12px">記録どうしの重なりを数えたもので、原因を示すものではありません。熱がある、泣き方がいつもと違うなど心配なときは、傾向に関係なく小児科に相談してください。</p>';
+    const l=w.at(-1),td=ents(today()),goal=Math.round(Math.min(MAXML,l.v/1000*PERKG)/10)*10,got=td.reduce((s,e)=>s+(e.t==='milk'?e.ml:0),0),age=Math.floor((dstart(today())-dstart(dkey(l.at)))/864e5),left=goal-got;
+    h+=`<h4>今日のミルク</h4><p class="g">${got}<small>ml / 目安 約${goal}ml</small></p><div class="m"><u style="width:${Math.min(100,got/goal*100)}%"></u></div><p>${left>0?'目安まであと約'+Math.round(left/10)*10+'ml':'目安の量に届いています'}</p>`;
+    if(td.some(e=>e.t==='breast'))h+='<p class="n">母乳の分は入っていません。</p>';
+    h+=`<p class="n">${wlabel(dkey(l.at))}の体重${kg(l.v)}から計算(1kgあたり1日約${PERKG}ml、上限約${MAXML}ml)。${age>14?'測ってから'+age+'日たっているので、測り直すと目安が合いやすくなります。':''}離乳食が始まるころまでの目安です。無理に合わせず、欲しがる様子を優先してください。</p>`;
+    h+='<h4>体重の増え方</h4>'+(w.length>1&&l.at-w[0].at>36e5?chart(w):'<p class="n">もう1回記録するとグラフが出ます。</p>');
+    h+='<ul>'+w.map((e,i)=>{const p=w[i-1],d=p?(dstart(dkey(e.at))-dstart(dkey(p.at)))/864e5:0,df=p?Math.round(e.v-p.v):0;return `<li><b>${wlabel(dkey(e.at))}</b><b>${kg(e.v)}</b><span>${p?sgn(df)+'g'+(d>=3?'(1日平均'+sgn(Math.round(df/d))+'g)':''):''}</span></li>`}).reverse().slice(0,10).join('')+'</ul>'+add;
   }
-  $('trend').innerHTML=h;
+  $('growb').innerHTML=h;
 }
-function render(){hero();list();week();trend();status()}
+$('grow').addEventListener('toggle',()=>{if($('grow').open){if(old<0)old=0;loadOld();grow()}});
+$('growb').onclick=ev=>{if(ev.target.closest('[data-w]'))open('weight')};
+function render(){hero();list();week();grow();status()}
 
 let tt;
 function toast(msg,undo){$('tmsg').textContent=msg;$('tundo').hidden=!undo;$('tundo').onclick=()=>{$('toast').hidden=true;undo&&undo()};$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,7000)}
@@ -345,7 +353,8 @@ function tsel(id,ms,opt){
   if(dk&&(dk<shift(td,-7)||dk>td))ds+=`<option value="${dk}" selected>${wlabel(dk)}</option>`;
   let hs='';for(let i=0;i<24;i++)hs+=`<option value="${i}"${i===d.getHours()?' selected':''}>${i}時</option>`;
   for(let i=0;i<60;i+=5)mins.push(i);if(mm%5)mins.push(mm);mins.sort((a,b)=>a-b);
-  return `<div class="tsel" data-t="${id}"><select id="${id}-d" aria-label="日付">${ds}</select><select id="${id}-h" aria-label="時">${hs}</select><select id="${id}-m" aria-label="分">${mins.map(i=>`<option value="${i}"${i===mm?' selected':''}>${pad(i)}分</option>`).join('')}</select></div>`;
+  const day=f.t==='weight'?`<input type="date" id="${id}-d" aria-label="日付" value="${dk||td}" min="${shift(td,-GDAY)}" max="${td}">`:`<select id="${id}-d" aria-label="日付">${ds}</select>`;
+  return `<div class="tsel" data-t="${id}">${day}<select id="${id}-h" aria-label="時">${hs}</select><select id="${id}-m" aria-label="分">${mins.map(i=>`<option value="${i}"${i===mm?' selected':''}>${pad(i)}分</option>`).join('')}</select></div>`;
 }
 const rd=id=>{const k=$(id+'-d').value;return k?dstart(k)+(+$(id+'-h').value*60+ +$(id+'-m').value)*6e4:0};
 function draw(){
@@ -361,7 +370,7 @@ function draw(){
     if(t==='note')h+=`<label for="f-memo">メモ</label><textarea id="f-memo" rows="3" maxlength="200">${esc(f.memo)}</textarea>`;
     const quick=!f.edit&&!f.more;
     if(!f.edit)h+='<label>どのくらい前?(押すとすぐ記録します)</label><div class="chips ago">'+AGO.map(ab).join('')+'</div>';
-    if(quick)h+=`<button type="button" class="fine" data-a="more">時刻を細かく選ぶ${t==='note'?'':'・メモを付ける'}</button>`;
+    if(quick)h+=`<button type="button" class="fine" data-a="more">${t==='weight'?'別の日に測った体重を入れる':'時刻を細かく選ぶ'+(t==='note'?'':'・メモを付ける')}</button>`;
     else{
       h+=`<label for="f-at-h">${t==='sleep'?'寝た時刻':'時刻'}</label>`+tsel('f-at',f.edit?f.abs:Math.floor((f.abs??Date.now())/3e5)*3e5);
       if(t==='sleep')h+='<label for="f-end-h">起きた時刻</label>'+tsel('f-end',f.end,1);
@@ -383,6 +392,7 @@ function save(){
   if(t==='temp'||t==='weight'){e.v=+f.v;if(!(e.v>0))return err(T[t]+'を入れてください')}
   if(t==='note'&&!e.memo)return err('メモを入れてください');
   const k=dkey(at);
+  if(t==='weight'&&e.v<30)e.v=Math.round(e.v*1000);
   if(f.edit){const o=f.orig,{id:oid,k:ok,...od}=o;
     if(k!==ok)write(ok,oid,{x:1});write(k,oid,e);
     toast('修正しました',()=>{if(k!==ok)write(k,oid,{x:1});write(ok,oid,{...od,x:0})});
