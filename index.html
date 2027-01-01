@@ -147,7 +147,8 @@ dialog label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px}
 .chips button{min-height:44px;min-width:56px;padding:0 14px;border-radius:22px;background:var(--card);font-weight:700}
 .chips button[aria-pressed=true]{background:var(--acc);color:var(--bg)}
 .ago{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:8px}
-.ago button{padding:0;min-width:0;min-height:64px;border-radius:16px;line-height:1.3}
+.ago button{padding:0;min-width:0;min-height:56px;border-radius:16px;line-height:1.3}
+.ago b{font-size:clamp(11px,3.5vw,14px);white-space:nowrap}
 .ago small{display:block;font-size:13px;font-weight:500;color:var(--mut);font-variant-numeric:tabular-nums}
 #body .fine{width:100%;min-height:44px;margin-top:8px;color:var(--mut);font-size:15px;text-decoration:underline;text-underline-offset:4px}
 .step{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:12px}
@@ -326,7 +327,9 @@ function toggleSleep(){
   else{const k=dkey(now),id=newId();write(k,id,blank('sleep',now));back(k);toast('ねんねを記録しました('+hm(now)+')',()=>write(k,id,{x:1}))}
 }
 
-const AGO=[[0,'今'],[5,'5分前'],[10,'10分前'],[15,'15分前'],[30,'30分前'],[60,'1時間前'],[120,'2時間前'],[180,'3時間前']];
+const AGO=[0,5,10,15,20,30,40,50,60,75,90,105,120,135,150,165];
+const al=m=>m?(m>=60?Math.floor(m/60)+'時間':'')+(m%60?m%60+'分':''):'今';
+const ab=m=>`<button type="button" data-a="off" data-v="${m}"><b>${al(m)}</b><small>${hm(Date.now()-m*6e4)}</small></button>`;
 let f=null;
 const chip=(a,v,l,on)=>`<button type="button" data-a="${a}" data-v="${v}" aria-pressed="${on}">${l}</button>`;
 function open(t,e){
@@ -357,7 +360,7 @@ function draw(){
     if(t==='weight')h+=`<label for="f-v">体重(g)</label><input id="f-v" type="number" inputmode="numeric" min="0" max="30000" placeholder="例 4500" value="${esc(f.v||'')}">`;
     if(t==='note')h+=`<label for="f-memo">メモ</label><textarea id="f-memo" rows="3" maxlength="200">${esc(f.memo)}</textarea>`;
     const quick=!f.edit&&!f.more;
-    if(!f.edit)h+='<label>いつ?(押すとすぐ記録します)</label><div class="chips ago">'+AGO.map(([m,l])=>`<button type="button" data-a="off" data-v="${m}">${l}<small>${hm(Date.now()-m*6e4)}</small></button>`).join('')+'</div>';
+    if(!f.edit)h+='<label>どのくらい前?(押すとすぐ記録します)</label><div class="chips ago">'+AGO.map(ab).join('')+'</div>';
     if(quick)h+=`<button type="button" class="fine" data-a="more">時刻を細かく選ぶ${t==='note'?'':'・メモを付ける'}</button>`;
     else{
       h+=`<label for="f-at-h">${t==='sleep'?'寝た時刻':'時刻'}</label>`+tsel('f-at',f.edit?f.abs:Math.floor((f.abs??Date.now())/3e5)*3e5);
