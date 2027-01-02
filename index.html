@@ -70,11 +70,11 @@ h1{font-size:15px;margin:0;font-weight:700;flex:1}
 <main class="w">
 <section class="acts" aria-label="記録する">
 <button type="button" id="b-milk" class="t-milk"><svg><use href="#i-milk"/></svg><b>ミルク</b></button>
-<button type="button" id="b-breast" class="t-breast"><svg><use href="#i-breast"/></svg><b>母乳</b></button>
-<button type="button" id="b-sleep" class="t-sleep"><svg><use href="#i-sleep"/></svg><b>ねんね</b></button>
-<button type="button" id="b-fuss" class="t-fuss"><svg><use href="#i-fuss"/></svg><b>グズり</b></button>
 <button type="button" id="b-pee" class="t-pee"><svg><use href="#i-pee"/></svg><b>おしっこ</b></button>
 <button type="button" id="b-poo" class="t-poo"><svg><use href="#i-poo"/></svg><b>うんち</b></button>
+<button type="button" id="b-fuss" class="t-fuss"><svg><use href="#i-fuss"/></svg><b>グズり</b></button>
+<button type="button" id="b-breast" class="t-breast"><svg><use href="#i-breast"/></svg><b>母乳</b></button>
+<button type="button" id="b-sleep" class="t-sleep"><svg><use href="#i-sleep"/></svg><b>ねんね</b></button>
 <button type="button" id="b-more" class="t-more"><svg><use href="#i-more"/></svg><b>その他</b></button>
 </section>
 
@@ -329,10 +329,11 @@ function toast(msg,undo){$('tmsg').textContent=msg;$('tundo').hidden=!undo;$('tu
 const newId=()=>'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const blank=(t,at)=>({t,at,x:0,end:0,ml:0,min:0,v:0,side:'',memo:''});
 function quick(t){const at=Date.now(),k=dkey(at),id=newId();write(k,id,blank(t,at));back(k);toast(T[t]+'を記録しました('+hm(at)+')',()=>write(k,id,{x:1}))}
-function toggleSleep(){
-  const s=last(['sleep']),now=Date.now();
-  if(s&&!s.end){write(s.k,s.id,{end:now});back(dkey(now));toast('おきた時刻を記録しました('+dur(now-s.at)+')',()=>write(s.k,s.id,{end:0}))}
-  else{const k=dkey(now),id=newId();write(k,id,blank('sleep',now));back(k);toast('ねんねを記録しました('+hm(now)+')',()=>write(k,id,{x:1}))}
+const asleep=()=>{const s=last(['sleep']);return s&&!s.end?s:null};
+// ねんね中なら「いつ起きたか」、そうでなければ「いつ寝たか」を聞く
+function sleepTap(){
+  const s=asleep();if(!s)return open('sleep');
+  f={t:'sleep',wake:s,off:0,abs:null,memo:''};draw();if(!$('sheet').open)$('sheet').showModal();
 }
 
 const AGO=[0,5,10,15,20,30,40,50,60,75,90,105,120,135,150,165];
@@ -361,7 +362,8 @@ function draw(){
   const t=f.t;let h;
   if(t==='more')h='<h2>その他の記録</h2><div class="menu">'+['temp','weight','note'].map(x=>`<button type="button" data-go="${x}" class="t-${x}">${ico(x)}<b>${T[x]}</b></button>`).join('')+'</div><div class="row"><button type="button" data-a="close">閉じる</button></div>';
   else{
-    h=`<h2 class="t-${t}">${ico(t)}${T[t]}${f.edit?'を修正':''}</h2>`;
+    h=`<h2 class="t-${t}">${ico(t)}${f.wake?'おきた':T[t]}${f.edit?'を修正':''}</h2>`;
+    if(f.wake)h+=`<p style="margin:0">${when(f.wake.at)}から寝ています</p>`;
     if(t==='milk')h+=`<div class="step"><button type="button" data-a="ml" data-v="-10">−10</button><output>${f.ml}<small>ml</small></output><button type="button" data-a="ml" data-v="10">＋10</button></div><div class="chips">`+[40,60,80,100,120,140,160,200].map(n=>chip('mlset',n,n,f.ml===n)).join('')+'</div>';
     if(t==='breast')h+='<div class="chips">'+Object.keys(SIDE).map(s=>chip('side',s,SIDE[s],f.side===s)).join('')+'</div><label>時間(任意)</label><div class="chips">'+[0,5,10,15,20,30].map(n=>chip('min',n,n?n+'分':'なし',f.min===n)).join('')+'</div>';
     if(t==='fuss')h+='<label>強さ</label><div class="chips">'+LV.map(s=>chip('lv',s,s,f.lv===s)).join('')+'</div><label>落ち着いたこと(あとからでも可)</label><div class="chips">'+['',...BY].map(s=>chip('by',s,s||'まだ',f.by===s)).join('')+'</div>';
@@ -369,12 +371,12 @@ function draw(){
     if(t==='weight')h+=`<label for="f-v">体重(g)</label><input id="f-v" type="number" inputmode="numeric" min="0" max="30000" placeholder="例 4500" value="${esc(f.v||'')}">`;
     if(t==='note')h+=`<label for="f-memo">メモ</label><textarea id="f-memo" rows="3" maxlength="200">${esc(f.memo)}</textarea>`;
     const quick=!f.edit&&!f.more;
-    if(!f.edit)h+='<label>どのくらい前?(押すとすぐ記録します)</label><div class="chips ago">'+AGO.map(ab).join('')+'</div>';
-    if(quick)h+=`<button type="button" class="fine" data-a="more">${t==='weight'?'別の日に測った体重を入れる':'時刻を細かく選ぶ'+(t==='note'?'':'・メモを付ける')}</button>`;
+    if(!f.edit)h+=`<label>${f.wake?'どのくらい前に起きた?':t==='sleep'?'どのくらい前に寝た?':'どのくらい前?'}(押すとすぐ記録します)</label><div class="chips ago">`+AGO.filter(m=>!f.wake||!m||Date.now()-m*6e4>f.wake.at+6e4).map(ab).join('')+'</div>';
+    if(quick)h+=`<button type="button" class="fine" data-a="more">${t==='weight'?'別の日に測った体重を入れる':'時刻を細かく選ぶ'+(f.wake?'':t==='sleep'?'・起きた時刻も入れる':t==='note'?'':'・メモを付ける')}</button>`;
     else{
-      h+=`<label for="f-at-h">${t==='sleep'?'寝た時刻':'時刻'}</label>`+tsel('f-at',f.edit?f.abs:Math.floor((f.abs??Date.now())/3e5)*3e5);
-      if(t==='sleep')h+='<label for="f-end-h">起きた時刻</label>'+tsel('f-end',f.end,1);
-      if(t!=='note')h+=`<label for="f-memo">メモ(任意)</label><input id="f-memo" maxlength="200" value="${esc(f.memo)}">`;
+      h+=`<label for="f-at-h">${f.wake?'起きた時刻':t==='sleep'?'寝た時刻':'時刻'}</label>`+tsel('f-at',f.edit?f.abs:Math.floor((f.abs??Date.now())/3e5)*3e5);
+      if(t==='sleep'&&!f.wake)h+='<label for="f-end-h">起きた時刻</label>'+tsel('f-end',f.end,1);
+      if(t!=='note'&&!f.wake)h+=`<label for="f-memo">メモ(任意)</label><input id="f-memo" maxlength="200" value="${esc(f.memo)}">`;
     }
     h+=`<p id="f-err"></p><div class="row">${f.edit?'<button type="button" class="del" data-a="del">削除</button>':''}<button type="button" data-a="close">やめる</button>${quick?'':`<button type="button" class="ok" data-a="save">${f.edit?'保存する':'この時刻で記録する'}</button>`}</div>`;
   }
@@ -384,11 +386,16 @@ function save(){
   const t=f.t,now=Date.now(),at=f.abs??now-f.off*6e4,err=m=>{$('f-err').textContent=m};
   if(!at)return err('時刻を入れてください');
   if(at>now+6e4)return err('未来の時刻になっています');
+  if(f.wake){
+    const s=f.wake;if(at<=s.at)return err('寝た時刻('+hm(s.at)+')より前になっています');
+    write(s.k,s.id,{end:at});back(today());toast('おきた時刻を記録しました('+hm(at)+')',()=>write(s.k,s.id,{end:0}));return $('sheet').close();
+  }
   const e=blank(t,at);e.memo=String(f.memo||'').trim().slice(0,200);
   if(t==='fuss'){e.lv=f.lv;e.by=f.by;e.memo=e.memo.slice(0,160)}
   if(t==='milk')e.ml=f.ml;
   if(t==='breast'){e.side=f.side;e.min=f.min}
-  if(t==='sleep'){if(f.end&&f.end<=at)return err('起きた時刻が寝た時刻より前です');e.end=f.end||0}
+  if(t==='sleep'){if(f.end&&f.end<=at)return err('起きた時刻が寝た時刻より前です');e.end=f.end||0;if(e.end>now+6e4)return err('起きた時刻が未来になっています');
+    const s=f.edit?null:last(['sleep']);if(s&&at<(s.end||now)&&(e.end||now)>s.at)return err('前のねんね('+when(s.at)+'〜'+(s.end?when(s.end):'')+')と重なっています')}
   if(t==='temp'||t==='weight'){e.v=+f.v;if(!(e.v>0))return err(T[t]+'を入れてください')}
   if(t==='note'&&!e.memo)return err('メモを入れてください');
   const k=dkey(at);
@@ -433,7 +440,7 @@ $('b-more').onclick=()=>open('more');
 $('b-pee').onclick=()=>open('pee');
 $('b-poo').onclick=()=>open('poo');
 $('b-fuss').onclick=()=>open('fuss');
-$('b-sleep').onclick=toggleSleep;
+$('b-sleep').onclick=sleepTap;
 $('reload').onclick=()=>refresh(true);
 function back(k){if(view!==k)go(k)}
 function go(k){if(k>today())return;view=k;follow=k===today();ensure(k);ensure(shift(k,-1));render()}
